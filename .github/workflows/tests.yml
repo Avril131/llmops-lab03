@@ -8,19 +8,28 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
-
+        run: python -m pip install "numpy<2" -r requirements.txt
       - name: Run lint and tests
         run: make check
+      - name: Compare three prompt styles with real model inference
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.app import analyze_issue
+          issue = "The application returns HTTP 503 errors under heavy traffic."
+          result = {version: analyze_issue(issue, version) for version in ("v1", "v2", "v3")}
+          Path("prompt-results.json").write_text(json.dumps(result, indent=2))
+          print(json.dumps(result, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prompt-comparison
+          path: prompt-results.json
