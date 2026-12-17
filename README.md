@@ -1,71 +1,36 @@
 # LLMOps Assignment 1: PromptOps
 
-A small PromptOps application that loads a lightweight Hugging Face causal language model, generates software-issue prompts, and compares three prompt styles.
+A small issue-analysis application using the instructor-selected sshleifer/tiny-gpt2 causal language model.
 
-## Setup
+## Setup and validation
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-The default model is `sshleifer/tiny-gpt2`, configured in `src/model.py`. Model files are downloaded by Hugging Face on the first real inference run. Loading is lazy so tests and prompt development do not require a download.
-
-## Run Tests
-
-```bash
-make test
-```
-
-## Required Workflow
-
-From the repository root, run:
+Use Python 3.11 and a virtual environment, then run:
 
 ```bash
 make install
 make lint
 make test
 make check
-```
-
-The expected workflow is:
-
-```bash
-make install
-make check
-```
-
-Run `make check` before submitting. All tests and Ruff linting checks must pass.
-
-Some source and test functions intentionally contain `# TODO: STUDENT IMPLEMENT`.
-The related tests are active and should fail until students complete the TODOs.
-The model tests use mocked components, so unit tests do not download or execute
-the Hugging Face model.
-
-## Run an Analysis
-
-```bash
+make run
 python -c 'from src.app import analyze_issue; print(analyze_issue("The application returns HTTP 503 errors under heavy traffic.", "v2"))'
 ```
 
-The same application can be started with:
+Use v1, v2 or v3 to select a prompt style. Invalid versions and empty issues raise ValueError. Model/tokenizer loading is lazy and cached. Unit tests mock inference; GitHub Actions also runs all three styles with the actual model and saves prompt-results.json as an artifact.
 
-```bash
-make run
-```
-
-Run the examples with `v1`, `v2`, and `v3` to compare the generated responses.
+Dependencies are pinned so the legacy tiny-gpt2 checkpoint remains compatible with the training stack used in the other labs.
 
 ## Prompt Evaluation
 
-Prompt V1:
-Observation: The direct instruction is concise and gives the model broad freedom, so the response is often quick but may omit investigation detail.
+- **V1 (direct instruction):** A concise request to analyze the issue and suggest a fix. It leaves the response format and diagnostic depth unspecified.
+- **V2 (role and context):** Adds a senior software engineer role and explicitly asks for likely causes, checks and a safe fix.
+- **V3 (structured response):** Requests Summary, Likely Causes, Investigation Steps and Recommended Fix. Its requested format is easiest for a human to scan and compare.
 
-Prompt V2:
-Observation: Adding an engineering role and requested diagnostic context encourages discussion of causes, checks, and a safer fix.
+[Real-model comparison and validation](https://github.com/Avril131/llmops-lab03/actions/runs/50167251692)
 
-Prompt V3:
-Observation: The explicit section structure produces the most scannable and useful response for comparing incidents because it separates diagnosis from action.
+The real-model comparison completed successfully for all three styles. The tiny model is a pipeline demonstration, not a reliable instruction-following incident analyst. A requested role or format does not guarantee that its output follows the instructions. V3 has the clearest requested structure, but this experiment does not establish superior diagnostic accuracy. Review the saved raw outputs instead of treating the prompt text itself as evidence of model quality.
 
-Prompt V3 produced the most useful responses overall because its required sections make the result easier to review and apply. The exact quality still depends on the small model and the issue supplied.
+A stronger evaluation would use multiple held-out issues and score factual correctness, actionability, formatting and unsafe recommendations, while holding model and generation settings fixed.
+
+## AI assistance
+
+ChatGPT/Codex assisted with implementation and debugging. Ruff and all seven unit tests pass, and real-model generation is checked in GitHub Actions.
